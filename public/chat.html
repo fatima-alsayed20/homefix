@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    #box { background: white; border-radius: 12px; padding: 12px; height: 340px; overflow-y: auto; margin-bottom: 12px; }
+    .msg { max-width: 70%; padding: 8px 12px; border-radius: 12px; margin: 6px 0; background: #eef2f7; }
+    .mine { margin-left: auto; background: #0b6cff; color: white; }
+    .who { font-size: 12px; opacity: .7; }
+    #send { display: flex; flex-direction: row; max-width: none; gap: 8px; }
+    #text { flex: 1; }
+  </style>
+</head>
+<body>
+  <header><h1 id="title">Chat</h1></header>
+  <div id="box"></div>
+  <form id="send">
+    <input id="text" placeholder="Type a message" autocomplete="off">
+    <button type="submit">Send</button>
+  </form>
+  <p><a href="#" onclick="goBack()">Back</a></p>
+
+  <script>
+    const token = localStorage.getItem('userToken');
+    if (!token) location.href = 'account.html';
+    const id = new URLSearchParams(location.search).get('id');
+    const headers = { 'x-user-token': token, 'Content-Type': 'application/json' };
+
+    function goBack() {
+      location.href = localStorage.getItem('role') === 'technician' ? 'tech.html' : 'my.html';
+    }
+
+    function show(data) {
+      document.getElementById('title').textContent = 'Chat - ' + data.service;
+      const box = document.getElementById('box');
+      box.innerHTML = '';
+      data.messages.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'msg' + (m.fromId === data.me ? ' mine' : '');
+        const who = document.createElement('div');
+        who.className = 'who';
+        who.textContent = m.fromName;
+        const txt = document.createElement('div');
+        txt.textContent = m.text;
+        div.appendChild(who);
+        div.appendChild(txt);
+        box.appendChild(div);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function load() {
+      fetch('/api/bookings/' + id + '/messages', { headers })
+        .then(r => r.json())
+        .then(data => { if (data.ok) show(data); else document.getElementById('box').textContent = data.error; });
+    }
+
+    document.getElementById('send').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('text');
+      fetch('/api/bookings/' + id + '/messages', {
+        method: 'POST', headers, body: JSON.stringify({ text: input.value })
+      }).then(() => { input.value = ''; load(); });
+    });
+
+    load();
+    setInterval(load, 3000);
+  </script>
+</body>
+</html>

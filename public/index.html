@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HomeFix</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>HomeFix</h1>
+    <p>Home services, one tap away</p>
+    <div id="nav"></div>
+  </header>
+
+  <h2>Our services</h2>
+  <div class="services" id="services"></div>
+
+  <h2>Book a service</h2>
+  <p id="loginNote"></p>
+  <form id="bookingForm">
+    <select id="service"></select>
+    <input id="date" type="date" required>
+    <button type="submit">Book</button>
+  </form>
+  <p><a href="admin.html">Admin</a></p>
+
+  <script>
+    const token = localStorage.getItem('userToken');
+    const userName = localStorage.getItem('userName');
+    const nav = document.getElementById('nav');
+
+    if (token && localStorage.getItem('role') === 'technician') {
+      location.href = 'tech.html';
+    } else if (token) {
+      nav.innerHTML = 'Hi ' + userName + ' | <a href="my.html">My bookings</a> | <a href="#" onclick="logout()">Logout</a>';
+    } else {
+      nav.innerHTML = '<a href="account.html">Login / Register</a>';
+      document.getElementById('loginNote').textContent = 'Please login first to book a service.';
+    }
+
+    function logout() {
+      localStorage.removeItem('userToken');
+      localStorage.removeItem('userName');
+      localStorage.removeItem('role');
+      location.reload();
+    }
+
+    const icons = { Plumbing: '🚰', Electricity: '💡', Painting: '🎨', Carpentry: '🪚' };
+    const box = document.getElementById('services');
+    const select = document.getElementById('service');
+
+    fetch('/api/services')
+      .then(res => res.json())
+      .then(list => {
+        list.forEach(s => {
+          box.innerHTML += '<div class="card"><span class="icon">' + (icons[s.name] || '🛠️') + '</span><h3>' + s.name + '</h3><p>' + s.desc + '</p><b>From ' + s.price + ' EGP</b></div>';
+          select.innerHTML += '<option>' + s.name + '</option>';
+        });
+      });
+
+    document.getElementById('bookingForm').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!token) {
+        location.href = 'account.html';
+        return;
+      }
+      fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-user-token': token },
+        body: JSON.stringify({
+          service: select.value,
+          date: document.getElementById('date').value
+        })
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.ok) {
+            alert('Booked!');
+            e.target.reset();
+          } else {
+            alert(data.error || 'Please login again');
+          }
+        });
+    });
+  </script>
+</body>
+</html>

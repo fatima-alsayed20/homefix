@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My bookings</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><h1>My bookings</h1></header>
+  <table>
+    <thead>
+      <tr><th>Service</th><th>Date</th><th>Status</th><th>Technician</th><th>Rating</th><th></th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="empty"></p>
+  <p><a href="index.html">Back to site</a></p>
+
+  <script>
+    const token = localStorage.getItem('userToken');
+    if (!token) location.href = 'account.html';
+
+    fetch('/api/my-bookings', { headers: { 'x-user-token': token } })
+      .then(res => {
+        if (!res.ok) { location.href = 'account.html'; throw new Error('login'); }
+        return res.json();
+      })
+      .then(list => {
+        const rows = document.getElementById('rows');
+        list.forEach(b => {
+          let rating = '-';
+          if (b.rating) {
+            rating = '★'.repeat(b.rating) + '☆'.repeat(5 - b.rating) + (b.comment ? ' ' + b.comment : '');
+          } else if (b.status === 'Done') {
+            rating = '<select id="s' + b.id + '"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select> ' +
+              '<input id="c' + b.id + '" placeholder="Comment"> <button onclick="rate(' + b.id + ')">Rate</button>';
+          }
+          const chat = b.technicianId ? '<a href="chat.html?id=' + b.id + '">Chat</a>' : '';
+          rows.innerHTML += '<tr><td>' + b.service + '</td><td>' + b.date + '</td><td>' + b.status + '</td><td>' +
+            (b.technicianName ? b.technicianName + ' (' + b.technicianPhone + ')' : '-') +
+            '</td><td>' + rating + '</td><td>' + chat + '</td></tr>';
+        });
+        if (list.length === 0) document.getElementById('empty').textContent = 'No bookings yet.';
+      })
+      .catch(() => {});
+  
+    function rate(id) {
+      const stars = document.getElementById('s' + id).value;
+      const comment = document.getElementById('c' + id).value;
+      fetch('/api/bookings/' + id + '/rate', {
+        method: 'POST',
+        headers: { 'x-user-token': token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stars, comment })
+      }).then(() => location.reload());
+    }
+  </script>
+</body>
+</html>

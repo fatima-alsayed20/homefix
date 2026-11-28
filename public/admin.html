@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HomeFix Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><h1>HomeFix Admin</h1></header>
+  <div id="loginBox">
+    <h2>Login</h2>
+    <input id="password" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+  </div>
+
+  <div id="panel" style="display:none">
+  <h2>Bookings</h2>
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Phone</th><th>Service</th><th>Date</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  </div>
+  <p><a href="index.html">Back to site</a></p>
+
+  <script>
+    let token = sessionStorage.getItem('token');
+
+    function login() {
+      fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: document.getElementById('password').value })
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.ok) {
+            token = data.token;
+            sessionStorage.setItem('token', token);
+            load();
+          } else {
+            alert('Wrong password');
+          }
+        });
+    }
+
+    function load() {
+      fetch('/api/bookings', { headers: { 'x-token': token } })
+        .then(res => {
+          if (!res.ok) throw new Error('unauthorized');
+          return res.json();
+        })
+        .then(list => {
+          document.getElementById('loginBox').style.display = 'none';
+          document.getElementById('panel').style.display = 'block';
+          const rows = document.getElementById('rows');
+          rows.innerHTML = '';
+          list.forEach(b => {
+            rows.innerHTML +=
+              '<tr><td>' + b.name + '</td><td>' + b.phone + '</td><td>' + b.service + '</td><td>' + b.date + '</td>' +
+              '<td><select onchange="setStatus(' + b.id + ', this.value)">' +
+              ['New', 'Accepted', 'In progress', 'Done'].map(s =>
+                '<option' + (s === b.status ? ' selected' : '') + '>' + s + '</option>').join('') +
+              '</select></td>' +
+              '<td><button onclick="removeBooking(' + b.id + ')">Delete</button></td></tr>';
+          });
+        })
+        .catch(() => {});
+    }
+    function setStatus(id, status) {
+      fetch('/api/bookings/' + id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'x-token': token },
+        body: JSON.stringify({ status })
+      });
+    }
+    function removeBooking(id) {
+      fetch('/api/bookings/' + id, { method: 'DELETE', headers: { 'x-token': token } }).then(load);
+    }
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Technician</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Technician panel</h1>
+    <div><span id="who"></span> | <a href="#" onclick="logout()">Logout</a></div>
+  </header>
+
+  <h2>Available jobs</h2>
+  <table>
+    <thead><tr><th>Customer</th><th>Phone</th><th>Date</th><th></th></tr></thead>
+    <tbody id="available"></tbody>
+  </table>
+
+  <h2>My jobs</h2>
+  <table>
+    <thead><tr><th>Customer</th><th>Phone</th><th>Service</th><th>Date</th><th>Status</th><th></th></tr></thead>
+    <tbody id="jobs"></tbody>
+  </table>
+
+  <script>
+    const token = localStorage.getItem('userToken');
+    if (!token || localStorage.getItem('role') !== 'technician') location.href = 'account.html';
+    const headers = { 'x-user-token': token };
+
+    function logout() {
+      localStorage.clear();
+      location.href = 'account.html';
+    }
+
+    function load() {
+      fetch('/api/me', { headers }).then(r => r.json()).then(me => {
+        document.getElementById('who').textContent = me.name + ' (' + me.specialty + ')';
+      });
+
+      fetch('/api/tech/available', { headers }).then(r => r.json()).then(list => {
+        const box = document.getElementById('available');
+        box.innerHTML = '';
+        list.forEach(b => {
+          box.innerHTML += '<tr><td>' + b.name + '</td><td>' + b.phone + '</td><td>' + b.date +
+            '</td><td><button onclick="accept(' + b.id + ')">Accept</button></td></tr>';
+        });
+      });
+
+      fetch('/api/tech/jobs', { headers }).then(r => r.json()).then(list => {
+        const box = document.getElementById('jobs');
+        box.innerHTML = '';
+        list.forEach(b => {
+          const btn = b.status === 'Done' ? '' : '<button onclick="done(' + b.id + ')">Mark done</button>';
+          box.innerHTML += '<tr><td>' + b.name + '</td><td>' + b.phone + '</td><td>' + b.service +
+            '</td><td>' + b.date + '</td><td>' + b.status + '</td><td>' + btn + ' <a href="chat.html?id=' + b.id + '">Chat</a></td></tr>';
+        });
+      });
+    }
+
+    function accept(id) {
+      fetch('/api/tech/accept/' + id, { method: 'POST', headers }).then(load);
+    }
+
+    function done(id) {
+      fetch('/api/tech/done/' + id, { method: 'POST', headers }).then(load);
+    }
+
+    load();
+  </script>
+</body>
+</html>

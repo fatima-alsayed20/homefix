@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HomeFix Account</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><h1>HomeFix</h1><p>Login or create an account</p></header>
+
+  <h2>Login</h2>
+  <form id="loginForm">
+    <input id="loginEmail" type="email" placeholder="Email" required>
+    <input id="loginPassword" type="password" placeholder="Password" required>
+    <button type="submit">Login</button>
+  </form>
+
+  <h2>New customer? Register</h2>
+  <form id="registerForm">
+    <input id="regName" placeholder="Full name" required>
+    <input id="regEmail" type="email" placeholder="Email" required>
+    <input id="regPhone" placeholder="Phone" required>
+    <select id="regRole" onchange="toggleSpecialty()">
+      <option value="customer">I am a customer</option>
+      <option value="technician">I am a technician</option>
+    </select>
+    <select id="regSpecialty" style="display:none">
+      <option>Plumbing</option>
+      <option>Electricity</option>
+      <option>Painting</option>
+      <option>Carpentry</option>
+    </select>
+    <input id="regPassword" type="password" placeholder="Password (min 6 chars)" required>
+    <button type="submit">Create account</button>
+  </form>
+  <p><a href="index.html">Back to site</a></p>
+
+  <script>
+    function toggleSpecialty() {
+      const isTech = document.getElementById('regRole').value === 'technician';
+      document.getElementById('regSpecialty').style.display = isTech ? 'block' : 'none';
+    }
+
+    function done(data) {
+      if (!data.ok) {
+        alert(data.error || 'Something went wrong');
+        return;
+      }
+      localStorage.setItem('userToken', data.token);
+      localStorage.setItem('userName', data.name);
+      localStorage.setItem('role', data.role);
+      location.href = data.role === 'technician' ? 'tech.html' : 'index.html';
+    }
+
+    function send(url, body) {
+      return fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }).then(res => res.json());
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      send('/api/customer/login', {
+        email: document.getElementById('loginEmail').value,
+        password: document.getElementById('loginPassword').value
+      }).then(done);
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', e => {
+      e.preventDefault();
+      send('/api/register', {
+        name: document.getElementById('regName').value,
+        email: document.getElementById('regEmail').value,
+        phone: document.getElementById('regPhone').value,
+        role: document.getElementById('regRole').value,
+        specialty: document.getElementById('regSpecialty').value,
+        password: document.getElementById('regPassword').value
+      }).then(done);
+    });
+  </script>
+</body>
+</html>
